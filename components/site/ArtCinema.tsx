@@ -139,72 +139,17 @@ function Billboard({
         {heading} {accent}
       </h1>
 
-      {/* ---------- Phone: a poster card, like a streaming app ---------- */}
-      <div className="relative px-4 pt-[calc(env(safe-area-inset-top)+4.75rem)] pb-6 md:hidden">
-        <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
-          <AnimatePresence initial={false}>
-            {poster ? (
-              <motion.img
-                key={poster}
-                src={poster}
-                alt=""
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.55 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.9 }}
-                className="absolute inset-0 h-full w-full scale-125 object-cover blur-3xl saturate-150"
-              />
-            ) : null}
-          </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-b from-[var(--art-bg)]/40 via-[var(--art-bg)]/60 to-[var(--art-bg)]" />
-        </div>
-
-        <CategoryChips rows={rows} />
-
-        <div className="relative mx-auto mt-4 aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-2xl bg-[var(--art-card)] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
-          <AnimatePresence initial={false}>
-            {poster ? (
-              <motion.img
-                key={poster}
-                src={poster}
-                alt=""
-                fetchPriority="high"
-                initial={{ opacity: 0, scale: 1.06 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.8, ease: EASE }}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            ) : null}
-          </AnimatePresence>
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-4 text-center">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={item?.id ?? "x"} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.45, ease: EASE }}>
-                <p className="text-[clamp(1.75rem,8.5vw,2.4rem)] font-black leading-[0.95] tracking-tight text-balance">{item?.title || `${heading} ${accent}`}</p>
-                {tags.length ? <p className="mt-2 text-[13px] font-medium text-white/75">{tags.join("  •  ")}</p> : null}
-              </motion.div>
-            </AnimatePresence>
-            <div className="mt-4 grid w-full grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => item && onPlay(item)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white text-[15px] font-bold text-black active:scale-[0.97]"
-              >
-                <Play className="h-5 w-5 fill-current" aria-hidden /> Play
-              </button>
-              <button
-                type="button"
-                onClick={() => item && onInfo(item)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white/20 text-[15px] font-bold text-white backdrop-blur-md active:scale-[0.97]"
-              >
-                <Info className="h-5 w-5" aria-hidden /> More info
-              </button>
-            </div>
-          </div>
-        </div>
-        {n > 1 ? <Dots n={n} i={i} onPick={setI} className="mt-4 justify-center" /> : null}
-      </div>
+      {/* ---------- Phone: a swipeable featured carousel, like a streaming app ---------- */}
+      <PhoneFeatured
+        list={list}
+        rows={rows}
+        catLabel={catLabel}
+        title={`${heading} ${accent}`}
+        intro={intro}
+        onPlay={onPlay}
+        onInfo={onInfo}
+        paused={paused}
+      />
 
       {/* ---------- Tablet and desktop: full-bleed billboard ---------- */}
       <div className="relative hidden h-[min(56.25vw,92svh)] min-h-[520px] md:block">
@@ -306,6 +251,163 @@ function Billboard({
         </div>
       </div>
     </section>
+  );
+}
+
+/** Phones: featured pieces as swipeable cards. The next card peeks in so it is obvious you can swipe. */
+function PhoneFeatured({
+  list,
+  rows,
+  catLabel,
+  title,
+  intro,
+  onPlay,
+  onInfo,
+  paused,
+}: {
+  list: CinemaItem[];
+  rows: CinemaRow[];
+  catLabel: (id: string) => string;
+  title: string;
+  intro: string;
+  onPlay: (x: CinemaItem) => void;
+  onInfo: (x: CinemaItem) => void;
+  paused: boolean;
+}) {
+  const track = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const [touched, setTouched] = useState(0);
+  const n = list.length;
+  const bg = list[i] ? posterOf(list[i]) : "";
+
+  const go = useCallback((k: number) => {
+    const t = track.current;
+    const el = t?.children[k] as HTMLElement | undefined;
+    if (t && el) t.scrollTo({ left: el.offsetLeft - (t.clientWidth - el.clientWidth) / 2, behavior: "smooth" });
+  }, []);
+
+  const onScroll = () => {
+    const t = track.current;
+    if (!t) return;
+    const kids = Array.from(t.children) as HTMLElement[];
+    const mid = t.scrollLeft + t.clientWidth / 2;
+    let best = 0;
+    kids.forEach((el, k) => {
+      if (Math.abs(el.offsetLeft + el.clientWidth / 2 - mid) < Math.abs(kids[best].offsetLeft + kids[best].clientWidth / 2 - mid)) best = k;
+    });
+    if (best !== i) setI(best);
+  };
+
+  // Auto-advance, but never while the visitor is swiping or has just swiped.
+  useEffect(() => {
+    if (n < 2 || paused) return;
+    const wait = Date.now() - touched < 12000 ? 12000 : 6500;
+    const t = setTimeout(() => go((i + 1) % n), wait);
+    return () => clearTimeout(t);
+  }, [i, n, paused, touched, go]);
+
+  return (
+    <div className="relative pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-4 md:hidden">
+      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+        <AnimatePresence initial={false}>
+          {bg ? (
+            <motion.img
+              key={bg}
+              src={bg}
+              alt=""
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.5 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.9 }}
+              className="absolute inset-0 h-full w-full scale-125 object-cover blur-3xl saturate-150"
+            />
+          ) : null}
+        </AnimatePresence>
+        <div className="absolute inset-0 bg-gradient-to-b from-[var(--art-bg)]/30 via-[var(--art-bg)]/65 to-[var(--art-bg)]" />
+      </div>
+
+      <div className="px-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--art-accent)]">Films &amp; photography</p>
+        <p className="mt-1.5 text-[26px] font-black leading-[1.05] tracking-tight">{title}</p>
+        {intro ? <p className="mt-2 text-[14px] leading-relaxed text-white/70">{intro}</p> : null}
+      </div>
+
+      <div className="mt-4 px-4">
+        <CategoryChips rows={rows} />
+      </div>
+
+      {n ? (
+        <>
+          <div className="mt-5 flex items-center justify-between px-4">
+            <p className="text-[15px] font-bold">Featured</p>
+            {n > 1 ? (
+              <p className="flex items-center gap-1 text-[12px] font-semibold text-white/60">
+                {i + 1} / {n}
+                <span className="ml-1.5 inline-flex items-center gap-0.5 text-[var(--art-accent)]">
+                  Swipe <ChevronRight className="art-nudge h-3.5 w-3.5" aria-hidden />
+                </span>
+              </p>
+            ) : null}
+          </div>
+          <div
+            ref={track}
+            onScroll={onScroll}
+            onTouchStart={() => setTouched(Date.now())}
+            className="no-scrollbar mt-2.5 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2"
+          >
+            {list.map((x, k) => {
+              const tags = [metaOf(x), catLabel(x.category)].filter(Boolean);
+              return (
+                <article
+                  key={x.id}
+                  aria-label={x.title}
+                  className="w-[86%] max-w-[420px] shrink-0 snap-center overflow-hidden rounded-2xl bg-[var(--art-card)] shadow-[0_24px_50px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
+                >
+                  <button type="button" onClick={() => onInfo(x)} aria-label={`More info about ${x.title}`} className="relative block aspect-video w-full bg-black">
+                    {posterOf(x) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={posterOf(x)} alt="" fetchPriority={k === 0 ? "high" : undefined} loading={k === 0 ? "eager" : "lazy"} className="absolute inset-0 h-full w-full object-cover" />
+                    ) : null}
+                    {x.kind === "film" ? (
+                      <span className="absolute top-2 left-2 rounded-sm bg-[var(--art-accent)] px-1.5 py-0.5 text-[10px] font-black tracking-[0.15em] text-[#0b0d1a]">FILM</span>
+                    ) : null}
+                    {isVideo(x) ? (
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/45 ring-1 ring-white/40 backdrop-blur-sm">
+                          <Play className="h-5 w-5 translate-x-px fill-current" aria-hidden />
+                        </span>
+                      </span>
+                    ) : null}
+                  </button>
+                  <div className="p-3.5">
+                    <p className="line-clamp-2 text-[19px] font-extrabold leading-tight tracking-tight">{x.title || "Untitled"}</p>
+                    {tags.length ? <p className="mt-1 text-[12.5px] font-medium text-white/60">{tags.join("  •  ")}</p> : null}
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onPlay(x)}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white text-[15px] font-bold text-black active:scale-[0.97]"
+                      >
+                        {isVideo(x) ? <Play className="h-5 w-5 fill-current" aria-hidden /> : <Images className="h-5 w-5" aria-hidden />}
+                        {isVideo(x) ? "Play" : "View"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onInfo(x)}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white/15 text-[15px] font-bold text-white active:scale-[0.97]"
+                      >
+                        <Info className="h-5 w-5" aria-hidden /> Details
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {n > 1 ? <Dots n={n} i={i} onPick={go} className="mt-2 justify-center" /> : null}
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -490,9 +592,16 @@ function Card({
       {item.kind === "film" ? (
         <span className="absolute top-1.5 left-1.5 rounded-sm bg-[var(--art-accent)] px-1.5 py-0.5 text-[9px] font-black tracking-[0.15em] text-[#0b0d1a]">FILM</span>
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 p-2 sm:p-2.5">
-        <span className="line-clamp-2 text-left text-[12px] font-bold leading-tight tracking-tight text-white sm:text-[13px]">{item.title || "Untitled"}</span>
+      <span className="absolute inset-x-0 bottom-0 hidden p-2.5 md:block">
+        <span className="line-clamp-2 text-left text-[13px] font-bold leading-tight tracking-tight text-white">{item.title || "Untitled"}</span>
       </span>
+    </span>
+  );
+  // Phones: the title and what it is sit under the poster, easy to read.
+  const caption = (
+    <span className="mt-2 block md:hidden">
+      <span className="line-clamp-2 text-left text-[13.5px] font-semibold leading-snug text-white">{item.title || "Untitled"}</span>
+      <span className="mt-0.5 block text-left text-[12px] font-medium text-[var(--art-accent)]">{metaOf(item)}</span>
     </span>
   );
 
@@ -511,18 +620,24 @@ function Card({
         onUnhover();
       }}
       aria-label={`${item.title || "Untitled"}, ${metaOf(item)}`}
-      className={`art-card group relative shrink-0 snap-start text-left outline-none focus-visible:ring-2 focus-visible:ring-white ${rank ? "art-card--ranked flex items-end" : ""}`}
+      className={`art-card group relative shrink-0 snap-start text-left outline-none focus-visible:ring-2 focus-visible:ring-white ${rank ? "art-card--ranked flex flex-col" : ""}`}
       data-shape={shape}
     >
       {rank ? (
         <>
-          <span aria-hidden className="art-rank -mr-[0.12em] select-none leading-[0.8]">
-            {rank}
+          <span className="flex w-full items-end">
+            <span aria-hidden className="art-rank -mr-[0.12em] select-none leading-[0.8]">
+              {rank}
+            </span>
+            <span className="relative z-[1] w-[58%] shrink-0">{tile}</span>
           </span>
-          <span className="relative z-[1] w-[58%] shrink-0">{tile}</span>
+          <span className="ml-auto block w-[58%]">{caption}</span>
         </>
       ) : (
-        tile
+        <>
+          {tile}
+          {caption}
+        </>
       )}
     </button>
   );
@@ -534,12 +649,14 @@ function Row({
   onOpen,
   onHover,
   onUnhover,
+  onSeeAll,
 }: {
   row: CinemaRow;
   index: number;
   onOpen: (i: number) => void;
   onHover: (i: number, el: HTMLElement) => void;
   onUnhover: () => void;
+  onSeeAll: () => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -560,6 +677,35 @@ function Row({
     t.scrollBy({ left: d * (t.clientWidth - t.clientWidth * 0.08), behavior: "smooth" });
   };
 
+  // Touch screens: the first row gives a little sideways nudge once, so people learn the rows slide.
+  useEffect(() => {
+    const t = track.current;
+    if (!t || index !== 0 || !window.matchMedia("(hover: none)").matches) return;
+    try {
+      if (sessionStorage.getItem("art-nudged")) return;
+    } catch {}
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting || t.scrollLeft > 4) return;
+        io.disconnect();
+        try {
+          sessionStorage.setItem("art-nudged", "1");
+        } catch {}
+        timer = setTimeout(() => {
+          t.scrollTo({ left: Math.min(110, t.scrollWidth - t.clientWidth), behavior: "smooth" });
+          timer = setTimeout(() => t.scrollLeft < 130 && t.scrollTo({ left: 0, behavior: "smooth" }), 750);
+        }, 500);
+      },
+      { threshold: 0.9 },
+    );
+    io.observe(t);
+    return () => {
+      io.disconnect();
+      clearTimeout(timer);
+    };
+  }, [index]);
+
   return (
     <motion.section
       id={`row-${row.id}`}
@@ -572,12 +718,23 @@ function Row({
       data-shape={row.shape}
       data-ranked={row.ranked ? "" : undefined}
     >
-      <h2 className="flex items-baseline gap-2.5 px-[var(--gut)] text-[17px] font-bold tracking-tight text-white/95 sm:text-lg md:text-xl lg:text-[1.4rem]">
-        {row.label}
-        <span className="text-[12px] font-semibold text-[var(--art-accent)] opacity-0 transition-opacity duration-300 group-hover/row:opacity-100">
-          {row.items.length} titles
-        </span>
-      </h2>
+      <div className="flex items-center justify-between gap-3 px-[var(--gut)]">
+        <h2 className="flex min-w-0 items-baseline gap-2 text-[18px] font-bold tracking-tight text-white/95 sm:text-lg md:text-xl lg:text-[1.4rem]">
+          <span className="truncate">{row.label}</span>
+          <span className="shrink-0 text-[12px] font-semibold text-white/45 md:text-[var(--art-accent)] md:opacity-0 md:transition-opacity md:duration-300 md:group-hover/row:opacity-100">
+            {row.items.length}
+          </span>
+        </h2>
+        {row.items.length > 1 ? (
+          <button
+            type="button"
+            onClick={onSeeAll}
+            className="inline-flex h-9 shrink-0 items-center gap-0.5 rounded-full pr-1 pl-3 text-[13px] font-semibold text-[var(--art-accent)] transition-colors hover:text-white active:bg-white/10"
+          >
+            See all <ChevronRight className="h-4 w-4" aria-hidden />
+          </button>
+        ) : null}
+      </div>
       <div className="relative mt-2 md:mt-3">
         <div
           ref={track}
@@ -597,6 +754,8 @@ function Row({
           ))}
           <span aria-hidden className="w-px shrink-0" />
         </div>
+        {/* Phones: a fade on the right edge says "there is more this way" */}
+        {!edges.end ? <span aria-hidden className="pointer-events-none absolute top-1 right-0 bottom-3 z-[2] w-10 bg-gradient-to-l from-[var(--art-bg)] to-transparent md:hidden" /> : null}
         {/* Edge arrows (mouse screens) */}
         {!edges.start ? (
           <button
@@ -620,6 +779,129 @@ function Row({
         ) : null}
       </div>
     </motion.section>
+  );
+}
+
+/* =====================================================================
+   Browse everything: filter chips + a grid of every piece at its own shape.
+   Gives the page a real "library" after the rows, so it never just ends.
+   ===================================================================== */
+type Filter = { id: string; label: string; items: CinemaItem[] };
+
+function Browse({
+  filters,
+  active,
+  onPick,
+  onOpen,
+}: {
+  filters: Filter[];
+  active: string;
+  onPick: (id: string) => void;
+  onOpen: (x: CinemaItem) => void;
+}) {
+  const current = filters.find((f) => f.id === active) ?? filters[0];
+  const chips = useRef<HTMLDivElement>(null);
+
+  // Keep the chosen chip in view inside the chip bar.
+  useEffect(() => {
+    const bar = chips.current;
+    const el = bar?.querySelector<HTMLElement>(`[data-id="${active}"]`);
+    if (bar && el) bar.scrollTo({ left: el.offsetLeft - bar.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [active]);
+
+  if (!current) return null;
+  return (
+    <section id="browse" aria-labelledby="browse-title" className="mt-12 scroll-mt-16 md:mt-20">
+      <div className="px-[var(--gut,16px)] [--gut:16px] sm:[--gut:24px] md:[--gut:4vw]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[var(--art-accent)]">The library</p>
+        <h2 id="browse-title" className="mt-1.5 text-[26px] font-black tracking-tight md:text-4xl">
+          Browse everything
+        </h2>
+        <p className="mt-1 text-[14px] text-white/60 md:text-base">Pick a collection and tap any piece to open it.</p>
+      </div>
+
+      {/* Sticky chip bar: always know what you are looking at */}
+      <div className="sticky top-[calc(env(safe-area-inset-top)+3.6rem)] z-[5] mt-4 bg-[var(--art-bg)]/92 py-2.5 backdrop-blur-md md:top-[4.5rem]">
+        <div ref={chips} role="tablist" aria-label="Collections" className="no-scrollbar flex gap-2 overflow-x-auto px-4 sm:px-6 md:px-[4vw]">
+          {filters.map((f) => {
+            const on = f.id === current.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                data-id={f.id}
+                onClick={() => onPick(f.id)}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+                  on ? "bg-white text-black" : "border border-white/20 text-white/85 hover:border-white/50 active:bg-white/10"
+                }`}
+              >
+                {f.label}
+                <span className={on ? "text-black/50" : "text-white/40"}>{f.items.length}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={current.id}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className="mt-3 columns-2 gap-3 px-4 sm:columns-3 sm:gap-4 sm:px-6 md:px-[4vw] lg:columns-4 2xl:columns-5"
+        >
+          {current.items.map((x) => (
+            <BrowseTile key={x.id} item={x} onOpen={() => onOpen(x)} />
+          ))}
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  );
+}
+
+function BrowseTile({ item, onOpen }: { item: CinemaItem; onOpen: () => void }) {
+  const [loaded, setLoaded] = useState(false);
+  const poster = posterOf(item);
+  const r = Math.min(Math.max(ratioOf(item.media[0]), 0.62), 1.78);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${item.title || "Untitled"}, ${metaOf(item)}`}
+      className="group mb-3 block w-full break-inside-avoid text-left outline-none focus-visible:ring-2 focus-visible:ring-white sm:mb-4"
+    >
+      <span className="relative block overflow-hidden rounded-lg bg-[var(--art-card)] ring-1 ring-white/5" style={{ aspectRatio: r }}>
+        {poster ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={poster}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setLoaded(true)}
+            ref={(el) => {
+              if (el?.complete && el.naturalWidth) setLoaded(true);
+            }}
+            className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 group-hover:scale-[1.04] ${loaded ? "opacity-100" : "opacity-0"}`}
+          />
+        ) : null}
+        {!loaded ? <span aria-hidden className="art-shimmer absolute inset-0" /> : null}
+        {isVideo(item) || item.media.length > 1 ? (
+          <span className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+            {item.media.length > 1 ? <Images className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3 w-3 translate-x-px fill-current" aria-hidden />}
+          </span>
+        ) : null}
+        {item.kind === "film" ? (
+          <span className="absolute top-2 left-2 rounded-sm bg-[var(--art-accent)] px-1.5 py-0.5 text-[9px] font-black tracking-[0.15em] text-[#0b0d1a]">FILM</span>
+        ) : null}
+      </span>
+      <span className="mt-2 block line-clamp-2 text-[13.5px] font-semibold leading-snug text-white md:text-[15px]">{item.title || "Untitled"}</span>
+      <span className="mt-0.5 block text-[12px] font-medium text-[var(--art-accent)]">{metaOf(item)}</span>
+    </button>
   );
 }
 
@@ -653,6 +935,7 @@ export function ArtCinema({
   const [theatre, setTheatre] = useState<{ list: CinemaItem[]; start: number } | null>(null);
   const [details, setDetails] = useState<CinemaItem | null>(null);
   const [hover, setHover] = useState<HoverState | null>(null);
+  const [filter, setFilter] = useState("all");
 
   const catLabel = useCallback((id: string) => categories.find((c) => c.id === id)?.label ?? "", [categories]);
 
@@ -686,6 +969,21 @@ export function ArtCinema({
     const pool = list.length ? list : items.filter((x) => !isTall(x));
     return pool.slice(0, 5);
   }, [items]);
+
+  // Collections for "Browse everything": all, then each row (minus the ranked one), then photos.
+  const filters = useMemo<Filter[]>(() => {
+    const out: Filter[] = [{ id: "all", label: "All", items }];
+    for (const r of rows) if (!r.ranked) out.push({ id: r.id, label: r.label, items: r.items });
+    const photos = items.filter((x) => !isVideo(x));
+    if (photos.length && photos.length < items.length) out.splice(1 + rows.filter((r) => !r.ranked && r.items.every(isVideo)).length, 0, { id: "photos", label: "Photos", items: photos });
+    return out;
+  }, [items, rows]);
+
+  const seeAll = useCallback((id: string) => {
+    setHover(null);
+    setFilter(id);
+    requestAnimationFrame(() => scrollToId("browse", -56));
+  }, []);
 
   const listFor = useCallback(
     (x: CinemaItem) => {
@@ -737,6 +1035,7 @@ export function ArtCinema({
                 onOpen={(i) => open(r.items[i])}
                 onHover={(i, el) => setHover({ item: r.items[i], rect: el.getBoundingClientRect(), row: r, index: i })}
                 onUnhover={() => undefined}
+                onSeeAll={() => seeAll(r.ranked ? "all" : r.id)}
               />
             ))}
           </div>
@@ -750,6 +1049,8 @@ export function ArtCinema({
             ) : null}
           </div>
         )}
+
+        {items.length > 3 ? <Browse filters={filters} active={filter} onPick={setFilter} onOpen={open} /> : null}
 
         {instagramUrl && rows.length ? (
           <div className="mt-14 px-[4vw] md:mt-20">

@@ -153,7 +153,7 @@ const BentoCard = ({ skill, companies }: { skill: SkillCard; companies: Record<s
         </div>
 
         <h3 className="text-[15px] md:text-xl font-semibold leading-snug text-foreground mb-1 group-hover:text-[var(--accent)] transition-colors">{skill.name}</h3>
-        <p className="text-xs md:text-sm leading-relaxed text-foreground/60 line-clamp-2 md:line-clamp-3 flex-1">{skill.description}</p>
+        <p className="text-xs md:text-sm leading-relaxed text-foreground/60 line-clamp-5 md:line-clamp-3 flex-1">{skill.description}</p>
 
         <div className="mt-3 pt-3 border-t border-foreground/5 flex items-center gap-2 min-h-7">
           {cos.length > 0 && (

@@ -568,15 +568,21 @@ html[data-theme] .site:has(#gallery) > footer {
 .art-row {
   container-type: inline-size;
   --gut: 16px;
-  --gap: 8px;
-  --cols: 2.25;
+  --gap: 10px;
+  --cols: 1.55;
 }
-.art-row[data-shape="portrait"] { --cols: 3.25; }
-.art-row[data-ranked] { --cols: 2.1; }
+/* Phones: big, readable posters; the next one peeks in so the row clearly slides */
+.art-row[data-shape="portrait"] { --cols: 2.35; }
+.art-row[data-ranked] { --cols: 1.7; }
+@media (min-width: 480px) {
+  .art-row { --cols: 2.2; }
+  .art-row[data-shape="portrait"] { --cols: 3.2; }
+  .art-row[data-ranked] { --cols: 2.3; }
+}
 @media (min-width: 640px) {
-  .art-row { --gut: 24px; --gap: 10px; --cols: 3.25; }
-  .art-row[data-shape="portrait"] { --cols: 4.3; }
-  .art-row[data-ranked] { --cols: 3.1; }
+  .art-row { --gut: 24px; --gap: 12px; --cols: 2.6; }
+  .art-row[data-shape="portrait"] { --cols: 3.8; }
+  .art-row[data-ranked] { --cols: 2.8; }
 }
 @media (min-width: 768px) {
   .art-row { --gut: 4cqw; --cols: 4.2; }
@@ -614,6 +620,13 @@ html[data-theme] .site:has(#gallery) > footer {
 @media (min-width: 768px) {
   .art-rank { -webkit-text-stroke-width: 3px; }
 }
+/* "Swipe" hint arrow */
+.art-nudge { animation: art-nudge 1.6s ease-in-out infinite; }
+@keyframes art-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) { .art-nudge { animation: none; } }
 /* Loading placeholder for posters */
 .art-shimmer {
   background: linear-gradient(100deg, rgba(255, 255, 255, 0.03) 30%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.03) 70%);
