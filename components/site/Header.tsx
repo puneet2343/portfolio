@@ -45,6 +45,7 @@ export function Header({ name, nav: proNav, artNav, resumeUrl }: { name: string;
   // Each side has its own base page and its own sections.
   const base = mode === "art" ? "/art" : "/";
   const nav = mode === "art" ? artNav : proNav;
+  const art = mode === "art";
   const onHome = pathname === base;
   const hrefOf = (id: string) => (id === "top" ? base : base === "/" ? `/#${id}` : `${base}#${id}`);
   const [scrolled, setScrolled] = useState(false);
@@ -118,20 +119,30 @@ export function Header({ name, nav: proNav, artNav, resumeUrl }: { name: string;
   return (
     <>
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3"
-        style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}
+        className={`pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center ${art ? "force-dark" : "px-3"}`}
+        style={{ paddingTop: art ? undefined : "max(12px, env(safe-area-inset-top))" }}
       >
         <motion.header
-          style={{ viewTransitionName: "site-header" }}
           initial={{ y: -24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 26, delay: 0.1 }}
-          className={`pointer-events-auto relative flex w-full items-center justify-between gap-1 rounded-full border border-white/10 bg-background/55 shadow-[0_8px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150 transition-[max-width,padding,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            scrolled ? "max-w-[880px] bg-background/75 py-1 pl-1.5 pr-1.5" : "max-w-[1100px] py-1.5 pl-2 pr-2"
-          }`}
+          style={{ viewTransitionName: "site-header", paddingTop: art ? "max(8px, env(safe-area-inset-top))" : undefined }}
+          className={
+            art
+              ? `pointer-events-auto relative flex w-full items-center justify-between gap-1 pb-2 pl-[max(12px,3vw)] pr-[max(8px,3vw)] transition-[background-color,backdrop-filter] duration-500 ease-out ${
+                  scrolled ? "bg-[#05060b]/92 backdrop-blur-xl" : "bg-transparent"
+                }`
+              : `pointer-events-auto relative flex w-full items-center justify-between gap-1 rounded-full border border-white/10 bg-background/55 shadow-[0_8px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150 transition-[max-width,padding,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  scrolled ? "max-w-[880px] bg-background/75 py-1 pl-1.5 pr-1.5" : "max-w-[1100px] py-1.5 pl-2 pr-2"
+                }`
+          }
         >
-          {/* inner highlight */}
-          <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+          {art ? (
+            <span aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-[150%] bg-gradient-to-b from-black/75 via-black/30 to-transparent transition-opacity duration-500 ${scrolled ? "opacity-0" : "opacity-100"}`} />
+          ) : (
+            /* inner highlight */
+            <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+          )}
 
           <Link
             href={base}
@@ -203,11 +214,11 @@ export function Header({ name, nav: proNav, artNav, resumeUrl }: { name: string;
           </div>
 
           {/* scroll progress */}
-          <motion.span
+          {art ? null : <motion.span
             aria-hidden
             style={{ scaleX: progress }}
             className="pointer-events-none absolute inset-x-5 bottom-0 h-[2px] origin-left rounded-full bg-gradient-to-r from-[#007acc] via-sky-400 to-emerald-400"
-          />
+          />}
         </motion.header>
       </div>
 

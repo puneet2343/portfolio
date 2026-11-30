@@ -24,12 +24,15 @@ export function navItems(c: SiteContent) {
     .map((s) => ({ id: SECTION_DOM_ID[s.id] as string, label: s.label }));
 }
 
-/** Header links on the Art side (/art). */
 /** Header links on the Art side (/art): one per category row that has published work. */
 export function artNavItems(c: SiteContent, art: ArtItem[]) {
   const rows = c.art.categories.filter((cat) => art.some((x) => x.category === cat.id));
   if (!rows.length) return [{ id: "gallery", label: c.art.galleryHeading || "Gallery" }];
-  return rows.map((cat) => ({ id: `row-${cat.id}`, label: cat.label.split(/\s/)[0] }));
+  const items = rows.map((cat) => ({ id: `row-${cat.id}`, label: cat.label.split(/\s/)[0] }));
+  // Vertical videos get their own "Reels" row on the art page, right after the films.
+  const tall = (x: ArtItem) => x.media[0]?.type === "video" && x.kind !== "film" && x.media[0].width > 0 && x.media[0].width / x.media[0].height < 0.95;
+  if (art.some(tall)) items.splice(items[0]?.id === "row-films-reels" ? 1 : 0, 0, { id: "row-reels", label: "Reels" });
+  return items;
 }
 
 const period = (a: string, b: string) => [a, b].filter(Boolean).join(" - ");

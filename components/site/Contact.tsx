@@ -19,8 +19,8 @@ export function Contact({ c }: { c: SiteContent }) {
   return (
     <section id="contact" aria-labelledby="contact-title" className="relative bg-background text-foreground font-sans py-16 md:py-24 lg:py-32 overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-20 h-[420px] w-[420px] rounded-full bg-emerald-500/10 blur-[140px]" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="min-w-0 lg:col-span-5">
           <h2 id="contact-title" className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tighter text-foreground">
             {first} <br className="hidden sm:block" /> <span className="text-foreground/50">{last}.</span>
           </h2>
@@ -82,7 +82,7 @@ export function Contact({ c }: { c: SiteContent }) {
           </div>
         </div>
 
-        <div className="lg:col-span-7">{c.contact.formEnabled ? <ContactForm /> : null}</div>
+        <div className="min-w-0 lg:col-span-7">{c.contact.formEnabled ? <ContactForm /> : null}</div>
       </div>
     </section>
   );

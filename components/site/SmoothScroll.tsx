@@ -41,10 +41,8 @@ export default function SmoothScroll() {
       gestureOrientation: "vertical",
       smoothWheel: true,
       wheelMultiplier: 0.9,
-      syncTouch: true,
-      syncTouchLerp: 0.06,
-      touchInertiaExponent: 1.7,
-      touchMultiplier: 1.2,
+      // Phones keep their own native momentum scrolling: it is the smoothest there is on touch.
+      syncTouch: false,
       infinite: false,
       autoRaf: false,
       anchors: { offset: -84 },

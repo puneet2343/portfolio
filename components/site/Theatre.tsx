@@ -114,11 +114,11 @@ function Slide({ item, active, near, muted, setMuted }: { item: CinemaItem; acti
       ) : null}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pt-16 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8">
-        <p className="max-w-[75%] font-serif text-2xl leading-tight tracking-tight text-white sm:text-3xl">{item.title || "Untitled"}</p>
+        <p className="max-w-[75%] text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">{item.title || "Untitled"}</p>
       </div>
       {active && item.media[page]?.type === "video" ? (
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10">
-          <span className="block h-full origin-left bg-gradient-to-r from-amber-200 to-amber-500" style={{ transform: `scaleX(${progress})` }} />
+          <span className="block h-full origin-left bg-gradient-to-r from-[#8ea2ff] to-[#c9b8ff]" style={{ transform: `scaleX(${progress})` }} />
         </span>
       ) : null}
     </section>
@@ -175,7 +175,7 @@ export function Theatre({ items, start, onClose }: { items: CinemaItem[]; start:
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45, ease: EASE }}
       className="fixed inset-0 z-[90] bg-black text-white"
-      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+      style={{ fontFamily: "var(--font-sans)" }}
     >
       <motion.div
         initial={{ scale: 0.97, opacity: 0 }}
