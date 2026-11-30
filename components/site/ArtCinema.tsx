@@ -82,7 +82,16 @@ function Billboard({
   paused: boolean;
 }) {
   const [i, setI] = useState(0);
-  const [muted, setMuted] = useState(true);
+  // Sound is on by default and stays on until the visitor turns it off.
+  const [wantSound, setWantSound] = useState(true);
+  // Browsers refuse sound before the first click or key press; until then play silently, then unmute.
+  const [blocked, setBlocked] = useState(false);
+  const muted = !wantSound || blocked;
+  const setMuted = (f: (m: boolean) => boolean) => {
+    const next = f(muted);
+    setWantSound(!next);
+    if (!next) setBlocked(false);
+  };
   const [load, setLoad] = useState(false);
   const [wide, setWide] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -112,11 +121,13 @@ function Billboard({
   }, []);
 
   // Rotate through the featured pieces; videos get a little longer.
+  // While sound is playing, a video is never cut off: it moves on when it ends.
   useEffect(() => {
     if (n < 2 || paused || !visible) return;
+    if (!muted && item && isVideo(item) && wide) return;
     const t = setTimeout(() => setI((v) => (v + 1) % n), item && isVideo(item) && wide ? 16000 : 8000);
     return () => clearTimeout(t);
-  }, [i, n, paused, visible, item, wide]);
+  }, [i, n, paused, visible, item, wide, muted]);
 
   const src = item ? (item.kind === "film" ? item.media[0]?.src : previewOf(item)) || "" : fallbackVideo;
   const poster = item ? posterOf(item) : fallbackPoster;
@@ -126,9 +137,31 @@ function Billboard({
     const v = vid.current;
     if (!v) return;
     v.muted = muted;
-    if (visible && !paused) void v.play().catch(() => undefined);
-    else v.pause();
+    // With sound on it keeps playing even when scrolled past; only the visitor (or the player opening) stops it.
+    if ((visible || !muted) && !paused) {
+      void v.play().catch(() => {
+        if (v.muted) return;
+        v.muted = true;
+        setBlocked(true);
+        void v.play().catch(() => undefined);
+      });
+    } else v.pause();
   }, [visible, paused, muted, src, playVideo]);
+
+  // First click, tap or key press anywhere turns the blocked sound on.
+  useEffect(() => {
+    if (!blocked || !wantSound) return;
+    const on = () => setBlocked(false);
+    const opts = { once: true, capture: true } as const;
+    window.addEventListener("pointerdown", on, opts);
+    window.addEventListener("keydown", on, opts);
+    window.addEventListener("touchend", on, opts);
+    return () => {
+      window.removeEventListener("pointerdown", on, opts);
+      window.removeEventListener("keydown", on, opts);
+      window.removeEventListener("touchend", on, opts);
+    };
+  }, [blocked, wantSound]);
 
   const row = item ? rows.find((r) => r.items.some((x) => x.id === item.id)) : undefined;
   const tags = item ? [metaOf(item), catLabel(item.category)].filter(Boolean) : [];
@@ -173,10 +206,10 @@ function Billboard({
                   src={src}
                   poster={poster || undefined}
                   muted={muted}
-                  loop
+                  loop={muted || n < 2}
                   playsInline
-                  autoPlay
                   preload="metadata"
+                  onEnded={() => setI((v) => (v + 1) % Math.max(n, 1))}
                   className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-1000 [&.on]:opacity-100"
                   onPlaying={(e) => e.currentTarget.classList.add("on")}
                 />
@@ -244,6 +277,9 @@ function Billboard({
             >
               {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
             </button>
+          ) : null}
+          {playVideo && blocked && wantSound ? (
+            <span className="text-sm font-semibold text-white/80">Click for sound</span>
           ) : null}
           <span className="flex h-9 items-center rounded-r-md border-l-[3px] border-[var(--art-accent)] bg-black/40 px-3 text-sm font-semibold text-white/90 backdrop-blur-sm">
             {row ? row.label : "Featured"}
