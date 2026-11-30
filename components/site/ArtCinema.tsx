@@ -233,7 +233,7 @@ function Billboard({
           </div>
         </div>
 
-        <div className="absolute right-0 bottom-[19%] flex items-center gap-4 lg:bottom-[30%]">
+        <div className="absolute right-[4vw] bottom-[19%] flex items-center gap-4 lg:bottom-[30%]">
           {n > 1 ? <Dots n={n} i={i} onPick={setI} /> : null}
           {playVideo ? (
             <button
@@ -245,7 +245,7 @@ function Billboard({
               {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
             </button>
           ) : null}
-          <span className="flex h-9 items-center border-l-[3px] border-[var(--art-accent)] bg-black/40 pr-[4vw] pl-3 text-sm font-semibold text-white/90 backdrop-blur-sm">
+          <span className="flex h-9 items-center rounded-r-md border-l-[3px] border-[var(--art-accent)] bg-black/40 px-3 text-sm font-semibold text-white/90 backdrop-blur-sm">
             {row ? row.label : "Featured"}
           </span>
         </div>
@@ -821,7 +821,7 @@ function Browse({
       </div>
 
       {/* Sticky chip bar: always know what you are looking at */}
-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.6rem)] z-[5] mt-4 bg-[var(--art-bg)]/92 py-2.5 backdrop-blur-md md:top-[4.5rem]">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+3.6rem)] z-[5] mt-4 bg-[var(--art-bg)]/92 py-2.5 backdrop-blur-md md:top-[60px]">
         <div ref={chips} role="tablist" aria-label="Collections" className="no-scrollbar flex gap-2 overflow-x-auto px-4 sm:px-6 md:px-[4vw]">
           {filters.map((f) => {
             const on = f.id === current.id;

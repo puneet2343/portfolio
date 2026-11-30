@@ -227,6 +227,12 @@ export default function Hero(props: HeroProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
+  // Keep the newest terminal line in view on short laptop screens.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [terminalLogs.length, buildStep]);
+
   const handleTabClick = useCallback((tab: TabName) => {
     setOpenTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
     setActiveTab(tab);
@@ -385,7 +391,7 @@ export default function Hero(props: HeroProps) {
       ref={sectionRef}
       id="hero"
       aria-label={`${props.name}, ${props.role}`}
-      className="relative w-full h-[100dvh] min-h-[360px] pt-[68px] sm:pt-[76px] bg-background text-foreground flex overflow-hidden font-sans selection:bg-[#264f78] selection:text-[#fff] z-10 [mask-image:linear-gradient(to_bottom,black_90%,transparent_100%)]"
+      className="relative w-full h-[100dvh] min-h-[360px] pt-[68px] sm:pt-[76px] bg-background text-foreground flex overflow-hidden font-sans selection:bg-[#264f78] selection:text-[#fff] z-10 [mask-image:linear-gradient(to_bottom,black_96%,transparent_100%)]"
     >
       <h1 className="sr-only">
         {props.name}, {props.role}
@@ -613,7 +619,7 @@ export default function Hero(props: HeroProps) {
                   </button>
                 </div>
               </div>
-              <div ref={scrollRef} className="p-3 md:p-4 font-mono text-[10px] sm:text-[11px] md:text-[12px] flex-1 overflow-y-auto custom-scrollbar">
+              <div ref={scrollRef} className="p-3 pb-10 md:p-4 md:pb-12 font-mono text-[10px] sm:text-[11px] md:text-[12px] flex-1 overflow-y-auto custom-scrollbar">
                 <div className="text-[var(--vs-dim)] mb-3 select-none">
                   Microsoft Windows [Version 10.0.19045] <br /> (c) Microsoft Corporation. All rights reserved.
                 </div>

@@ -75,14 +75,6 @@ export default function Journey({ items, title = "The", accent = "Journey.", sub
       const mm = gsap.matchMedia();
 
       mm.add("(min-width: 768px)", () => {
-        ScrollTrigger.create({
-          trigger: container.current,
-          start: "top top",
-          end: "bottom bottom",
-          pin: leftCol.current,
-          pinSpacing: false,
-        });
-
         gsap.to(meteorRef.current, {
           height: "100%",
           ease: "none",
@@ -140,7 +132,7 @@ export default function Journey({ items, title = "The", accent = "Journey.", sub
     <section id="journey" ref={container} aria-labelledby="journey-title" className="relative w-full bg-background text-foreground font-sans z-10 pb-4 md:pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 relative z-10 grid grid-cols-1 md:grid-cols-12 md:gap-8">
         {/* LEFT COLUMN: normal flow on mobile, pinned on desktop */}
-        <div ref={leftCol} className="md:col-span-5 flex flex-col justify-center pt-24 pb-8 md:py-0 md:h-screen">
+        <div ref={leftCol} className="md:col-span-5 flex flex-col justify-center pt-24 pb-8 md:py-0 md:h-screen md:sticky md:top-0 md:self-start">
           <div className="pl-3 md:pl-4 border-l-2 border-white/10 relative overflow-hidden">
             <h2 id="journey-title" className="text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-bold tracking-tighter text-foreground mb-4 md:mb-6">
               {title} <span className="text-foreground/50">{accent}</span>

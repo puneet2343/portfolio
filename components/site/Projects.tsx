@@ -361,7 +361,7 @@ function ProjectCard({ project, isExpanded, onToggle }: { project: ProjectCardDa
               exit={{ opacity: 0, transition: { duration: 0.1 } }}
               className="space-y-4 flex-1 flex flex-col justify-between"
             >
-              <p className="line-clamp-6 sm:line-clamp-3 text-[13px] sm:text-sm text-foreground/70 font-light leading-relaxed">{[project.tagline, project.problem].filter(Boolean).join(" ")}</p>
+              <p className="text-[13px] sm:text-sm text-foreground/70 font-light leading-relaxed">{[project.tagline, project.problem].filter(Boolean).join(" ")}</p>
               <div className="pt-4 border-t border-foreground/5 flex items-center justify-between pointer-events-none mt-auto">
                 <span className="text-[10px] sm:text-[11px] font-bold text-foreground/50 uppercase tracking-[0.2em] group-hover:text-foreground transition-colors">Explore Project</span>
                 <ChevronDown className="text-foreground/40 group-hover:text-foreground group-hover:translate-y-0.5 transition-all w-3 h-3 sm:w-4 sm:h-4" />

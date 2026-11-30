@@ -53,7 +53,7 @@ export default function Ecosystem({
   return (
     <section id="ecosystem" aria-labelledby="ecosystem-title" className="relative bg-transparent text-foreground font-sans pt-10 pb-12 md:py-24 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 md:px-8 relative z-10">
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between mb-8 md:mb-12 gap-5 md:gap-12">
+        <div className="flex flex-col mb-8 md:mb-12 gap-5 md:gap-8">
           <div className="max-w-2xl">
             <h2 id="ecosystem-title" className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tighter text-foreground">
               Engineering <br className="hidden sm:block" /> <span className="text-foreground/50">Ecosystem.</span>
@@ -61,8 +61,8 @@ export default function Ecosystem({
           </div>
 
           {/* iOS-style segmented control */}
-          <div data-lenis-prevent className="w-full xl:w-auto overflow-x-auto pb-4 xl:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-            <div role="tablist" aria-label="Filter skills" className="p-1 bg-foreground/5 border border-foreground/10 rounded-full backdrop-blur-2xl flex w-max xl:w-auto gap-1 shadow-2xl">
+          <div data-lenis-prevent className="w-full overflow-x-auto pb-4 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            <div role="tablist" aria-label="Filter skills" className="p-1 bg-foreground/5 border border-foreground/10 rounded-full lg:rounded-[28px] backdrop-blur-2xl flex w-max lg:w-fit lg:max-w-full lg:flex-wrap gap-1 shadow-2xl">
               {filters.map((filter) => (
                 <button
                   key={filter.id}
@@ -153,7 +153,7 @@ const BentoCard = ({ skill, companies }: { skill: SkillCard; companies: Record<s
         </div>
 
         <h3 className="text-[15px] md:text-xl font-semibold leading-snug text-foreground mb-1 group-hover:text-[var(--accent)] transition-colors">{skill.name}</h3>
-        <p className="text-xs md:text-sm leading-relaxed text-foreground/60 line-clamp-5 md:line-clamp-3 flex-1">{skill.description}</p>
+        <p className="text-xs md:text-sm leading-relaxed text-foreground/60 flex-1">{skill.description}</p>
 
         <div className="mt-3 pt-3 border-t border-foreground/5 flex items-center gap-2 min-h-7">
           {cos.length > 0 && (
